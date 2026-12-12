@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <i>A streamlined Growtopia service shop bot built for speed and reliability — replacing cluttered ticket channels with dedicated per-service panels, live stock reservations, DM order receipts, and a real-time admin fulfillment queue.</i>
+  <i>A streamlined Growtopia service shop bot built for speed and reliability — replacing cluttered ticket channels with dedicated World Services (with live stock), Extra Services &amp; Quest Services (no stock, full reporting), auto-assigned roles, DM order receipts, and a real-time admin fulfillment queue.</i>
 </p>
 
 ---
@@ -18,14 +18,17 @@
 
 | Feature | How It Works |
 | :--- | :--- |
-| 🗂️ **Per-Service Ticket Channels** | Every service gets its own dedicated channel (`#harvest-service`, `#plant-service`, `#clear-world`, `#auto-water-world`, plus any custom services added via commands) with a live persistent order panel. |
-| 📝 **Instant Modal Ordering** | No back-and-forth ticket chatter — clients click **Order Service** and enter their **GrowID** and **Quantity** (worlds/services needed) in a clean popup form. |
+| 🌍 **World Services (With Stock)** | Dedicated channels (`#clear-world`, `#clear-undersea-water`, `#clear-undersea-auto`) with live stock counts, soft reservations on active orders, permanent deduction on **Done**, 100% release on **Cancel**, and manual restock/deduct commands. |
+| ✨ **Extra Services (No Stock)** | Dedicated channels (`#harvest-service`, `#gaut-harvest-service`, `#gaut-service`, `#plant-service`, `#splice-service`, `#clear-world-service`, `#clear-undersea-service`, `#clear-other-blast`, `#place-and-break`, `#place-collect-transfer-service`) that stay open without stock caps while logging every order into reports. |
+| 🎯 **Quest Services (No Stock)** | 12 dedicated quest channels (`#fossil`, `#shatter`, `#crime`, `#kill`, `#provider`, `#cooking`, `#pet-battle`, `#lobster`, `#synthetic`, `#harvest`, `#plant`, `#splice`) open without stock caps and tracked in `#service-reports`, `#order-logs`, and `/report`. |
+| 📝 **Instant Modal Ordering** | No back-and-forth ticket chatter — clients click **Order Service** and enter their **GrowID** and **Quantity** in a clean popup form. |
 | 📬 **DM Receipts & Live Updates** | Clients receive a formatted order confirmation form directly in DMs, followed by live updates when an admin assigns a **Meeting World**, completes the order, or cancels it. |
-| 🛠️ **Admin Order Queue** | New requests appear as interactive Order Cards in a private admin channel: **Confirm & Set World** (via modal) ➔ **Mark Done** or **Cancel** — all inside Discord with no web dashboard needed. |
-| 📦 **Live Stock & Soft Reservations** | Client panels display real-time available stock. Active orders soft-reserve stock to prevent overselling, permanently deduct on **Done**, and release **100% back** on **Cancel**. Admins can restock or manually deduct anytime. |
+| 🛠️ **Admin Order Queue** | New requests appear as interactive Order Cards in a private `#admin-orders` channel: **Confirm & Set World** (via modal) ➔ **Mark Done** or **Cancel** — all inside Discord with no web dashboard needed. |
+| 📊 **Live Sales Reports & Audit Logs** | Private `#service-reports` live board (with **Today / 7 Days / Month / All Time** buttons), `#order-logs` audit feed, and `/report` command across **World, Extra, and Quest Services**. |
+| 🎭 **Role Hierarchy & Auto-Assign** | Built-in `/setup_roles` provisions `👑 Owner`, `🛡️ Admin`, `⚡ Zai Service Staff`, `🛒 Verified Buyer` *(auto-assigned on first **Done** order)*, and `👤 Member` *(auto-assigned on join)*. |
 | ⏳ **Per-Service Cooldowns** | Enforces a **10-minute per-service cooldown** per user (persisted across restarts) plus button anti-spam guards. |
-| 🛡️ **429 Rate-Limit Protection** | Coalesced/debounced panel edits, smart slash-command syncing, cache-first Discord calls, and Render shared-IP exponential restart backoff (`exit 42`). |
-| 💾 **Zero-Loss Cloud JSON State** | Dynamically syncs `state.json` to a private **GitHub Gist** (with local JSON fallback for dev) so stocks, panels, and active orders survive every cloud redeploy. |
+| 🛡️ **429 Rate-Limit Protection** | Coalesced/debounced panel edits, smart slash-command hash syncing, cache-first Discord calls, and Render shared-IP exponential restart backoff (`exit 42`). |
+| 💾 **Zero-Loss Cloud JSON State** | Dynamically syncs `state.json` to a private **GitHub Gist** (with local JSON fallback for dev) so stocks, panels, active orders, and report counters survive every cloud redeploy. |
 
 ---
 
@@ -33,31 +36,70 @@
 
 ```mermaid
 flowchart LR
-    Client(("👤 Client")) -->|"1. Click Order (GrowID + Qty)"| Panel["📌 Service Channel Panel (Live Available Stock)"]
-    Panel -->|"2. Soft-Reserve Stock + DM Receipt"| Queue["📋 Admin Order Queue (Status: Pending)"]
+    Client(("👤 Client")) -->|"1. Click Order (GrowID + Qty)"| Panel["📌 Service Channel Panel"]
+    Panel -->|"2. DM Receipt + Reserve (if Stocked)"| Queue["📋 Admin Order Queue (Pending)"]
     Queue -->|"3. Admin Confirms (Set Meeting World)"| Active["🌍 In Progress (DM World to Client)"]
-    Active -->|"4a. Mark Done"| Done["✅ Completed (Deduct Stock + Update Panel)"]
-    Active -->|"4b. Cancel"| Cancel["❌ Cancelled (Release 100% Stock)"]
+    Active -->|"4a. Mark Done"| Done["✅ Completed (Deduct Stock + Log Report)"]
+    Active -->|"4b. Cancel"| Cancel["❌ Cancelled (Release Stock + Log Report)"]
     Queue -->|"Cancel"| Cancel
 ```
 
 ---
 
-## 🏪 Default Service Channels
+## 🏪 Service Categories & Channels
 
-The bot can auto-provision the server layout via **`/setup_server`**, and admins can add, edit, or remove services dynamically:
+Provisioned automatically via **`/setup_server`** and extensible via `/service add|edit|remove`:
 
-| Channel | Service | Client Input | Stock Display |
+### 🌍 World Services *(With Stock)*
+| Channel | Service | Description |
+| :--- | :--- | :--- |
+| `#clear-world` | 🧹 **Clear World** | Cleared Growtopia world ready for building or farming |
+| `#clear-undersea-water` | 🌊 **Clear Undersea Water** | Cleared undersea world with full water |
+| `#clear-undersea-auto` | 🌀 **Clear Undersea Auto** | Cleared undersea world with auto portal links |
+
+### ✨ Extra Services *(No Stock • Included in `/report`)*
+| Channel | Service |
+| :--- | :--- |
+| `#harvest-service` | 🌾 **Harvest Service** |
+| `#gaut-harvest-service` | 🤖 **GAUT Harvest Service** |
+| `#gaut-service` | ⚙️ **GAUT Service** |
+| `#plant-service` | 🌱 **Plant Service** |
+| `#splice-service` | 🧬 **Splice Service** |
+| `#clear-world-service` | 🪓 **Clear World Service** |
+| `#clear-undersea-service` | 🐚 **Clear Undersea Service** |
+| `#clear-other-blast` | 💥 **Clear Other Blast** |
+| `#place-and-break` | ⛏️ **Place and Break** |
+| `#place-collect-transfer-service` | 📦 **Place, Collect & Transfer Service** |
+
+### 🎯 Quest Services *(No Stock • Included in `/report` & `#service-reports`)*
+| Channel | Service | Channel | Service |
 | :--- | :--- | :--- | :--- |
-| `#harvest-service` | 🌾 **Harvest Service** | GrowID & Quantity | Live Available / Out of Stock |
-| `#plant-service` | 🌱 **Plant Service** | GrowID & Quantity | Live Available / Out of Stock |
-| `#clear-world` | 🧹 **Clear World** | GrowID & Quantity | Live Available / Out of Stock |
-| `#auto-water-world` | 💧 **Auto Water World** | GrowID & Quantity | Live Available / Out of Stock |
-| `#admin-orders` *(Private)* | 📋 **Admin Fulfillment Queue** | Confirm World / Done / Cancel | Shows Active & Reserved Qty |
+| `#fossil` | 🦴 **Fossil Quest** | `#pet-battle` | 🐾 **Pet Battle Quest** |
+| `#shatter` | 💎 **Shatter Quest** | `#lobster` | 🦞 **Lobster Quest** |
+| `#crime` | 🚨 **Crime Quest** | `#synthetic` | 🧪 **Synthetic Quest** |
+| `#kill` | ⚔️ **Kill Quest** | `#harvest` | 🌾 **Harvest Quest** |
+| `#provider` | 🐔 **Provider Quest** | `#plant` | 🌱 **Plant Quest** |
+| `#cooking` | 🍳 **Cooking Quest** | `#splice` | 🧬 **Splice Quest** |
+
+### 🔒 Private Admin Channels
+| Channel | Purpose |
+| :--- | :--- |
+| `#admin-orders` | Interactive order queue (`Confirm & Set World` ➔ `Mark Done` / `Cancel`) |
+| `#service-reports` | Live auto-updating summary report board with **Today / 7 Days / Month / All Time** buttons |
+| `#order-logs` | Chronological audit log of every Done/Cancelled order (World, Extra & Quest) and stock update |
+
+### 🎭 Server Roles (`/setup_roles`)
+| Role | Access / Automation |
+| :--- | :--- |
+| `👑 Owner` | Full `Administrator` access to everything |
+| `🛡️ Admin` | Full server moderation, order queue, reports, logs & stock control |
+| `⚡ Zai Service Staff` | Order queue (`Confirm` / `Done` / `Cancel`), reports, logs & `/stock` |
+| `🛒 Verified Buyer` | **Auto-assigned** on a client's first completed **Done** order |
+| `👤 Member` | **Auto-assigned** automatically when new members join |
 
 ---
 
-## 📂 Planned Project Structure
+## 📂 Project Structure
 
 ```text
 zai-service/
@@ -67,11 +109,13 @@ zai-service/
 │   ├── bot.py                  # Main Discord bot entrypoint, persistent views & 429 guard
 │   ├── cogs/
 │   │   ├── server_setup.py     # /setup_server & dynamic /service add|edit|remove commands
+│   │   ├── roles.py            # /setup_roles + auto Member & Verified Buyer assignment
 │   │   ├── ticketing.py        # Client panels, Order Modal, DM receipts & 10m cooldowns
 │   │   ├── admin_orders.py     # Admin queue cards, Confirm World modal, Done & Cancel flows
-│   │   └── stock_manager.py    # /stock restock|deduct|set|view & debounced panel refresh
+│   │   ├── stock_manager.py    # /stock restock|deduct|set|view & /cooldown_clear
+│   │   └── reports.py          # Live #service-reports board & /report (World + Extra + Quest)
 │   └── utils/
-│       ├── storage.py          # Async-locked GitHub Gist JSON + local fallback persistence
+│       ├── storage.py          # Async-locked GitHub Gist JSON + permanent report stats
 │       ├── rate_limiter.py     # Panel edit debouncer, button anti-spam & per-order locks
 │       └── helpers.py          # Embed builders, permission checks & formatting utilities
 ├── .env.example                # Environment variable template
@@ -86,7 +130,7 @@ zai-service/
 
 ## 🚀 Running Locally
 
-1. **Clone the repository & create a virtual environment:**
+1. **Create & activate a virtual environment:**
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\activate

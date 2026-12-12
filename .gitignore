@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Runtime Data
+data/state.json
+data/*.tmp
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

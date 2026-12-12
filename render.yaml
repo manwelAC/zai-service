@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: zai-service
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -u run_bot.py
+    healthCheckPath: /health
+    envVars:
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: GUILD_ID
+        value: "1581292137738141758"
+      - key: ORDER_COOLDOWN_SECONDS
+        value: "600"
+      - key: TIMEZONE
+        value: "Asia/Manila"
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GIST_ID
+        sync: false
