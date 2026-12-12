@@ -278,6 +278,16 @@ class ServerSetupCog(commands.Cog):
         )
         await asyncio.sleep(0.35)
 
+        stock_channel = await _find_or_create_text_channel(
+            guild,
+            self.bot.store.state.get("stock_channel_id"),
+            "stock-control",
+            admin_cat,
+            overwrites=report_overwrites,
+            topic="Live stock control panel — click Restock, Manual Deduct, or Set Stock for World Services.",
+        )
+        await asyncio.sleep(0.35)
+
         # 4. Clean up retired legacy channels (e.g. #auto-water-world) if they have no active orders
         cleaned_retired: list[str] = []
         for retired_slug in RETIRED_SERVICE_SLUGS:
@@ -326,6 +336,7 @@ class ServerSetupCog(commands.Cog):
             self.bot.store.state["admin_orders_channel_id"] = admin_channel.id
             self.bot.store.state["report_channel_id"] = report_channel.id
             self.bot.store.state["order_logs_channel_id"] = logs_channel.id
+            self.bot.store.state["stock_channel_id"] = stock_channel.id
             if staff_role:
                 self.bot.store.state["admin_role_id"] = staff_role.id
 
@@ -398,6 +409,7 @@ class ServerSetupCog(commands.Cog):
             await asyncio.sleep(0.35)
 
         await self.bot.report_refresher.refresh_now(repost_if_missing=True)
+        await self.bot.stock_refresher.refresh_now(repost_if_missing=True)
 
         embed = discord.Embed(
             title="⚡ Zai Service — Server Setup Complete!",
@@ -424,6 +436,7 @@ class ServerSetupCog(commands.Cog):
             name="🔒 Private Admin Channels",
             value=(
                 f"📋 {admin_channel.mention} *(Order Queue)*\n"
+                f"📦 {stock_channel.mention} *(Live Stock Control Panel)*\n"
                 f"📊 {report_channel.mention} *(Live Report Board)*\n"
                 f"🧾 {logs_channel.mention} *(Order & Stock Audit Logs)*"
             ),
@@ -555,6 +568,9 @@ class ServerSetupCog(commands.Cog):
 
         await self.bot.panel_refresher.refresh_now(slug, repost_if_missing=True)
         if uses_stock:
+            self.bot.stock_refresher.schedule()
+        self.bot.report_refresher.schedule()
+        if uses_stock:
             mode_note = f"initial stock **`{initial_stock}`**"
         elif category == CATEGORY_QUEST:
             mode_note = "**No Stock (Quest Service)**"
@@ -621,6 +637,8 @@ class ServerSetupCog(commands.Cog):
             display_name = svc["name"]
 
         self.bot.panel_refresher.schedule(service)
+        self.bot.stock_refresher.schedule()
+        self.bot.report_refresher.schedule()
         await interaction.followup.send(
             f"✅ Updated **{display_name}** (`{service}`). Client panel will refresh automatically!",
             ephemeral=True,
@@ -743,6 +761,7 @@ class ServerSetupCog(commands.Cog):
             await self.bot.store.save_locked()
 
         await self.bot.report_refresher.refresh_now(repost_if_missing=True)
+        await self.bot.stock_refresher.refresh_now(repost_if_missing=True)
         await interaction.followup.send(
             f"✅ Live report board channel set to {channel.mention} and board posted!",
             ephemeral=True,
@@ -764,6 +783,28 @@ class ServerSetupCog(commands.Cog):
 
         await interaction.response.send_message(
             f"✅ Order & stock audit logs channel set to {channel.mention}.",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="set_stock_channel", description="Set the private channel for the live stock control panel")
+    async def set_stock_channel(
+        self,
+        interaction: discord.Interaction,
+        channel: discord.TextChannel,
+    ) -> None:
+        if not is_service_admin(interaction, self.bot.store.state):
+            await interaction.response.send_message("❌ Admin permission required.", ephemeral=True)
+            return
+
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        async with self.bot.store.lock:
+            self.bot.store.state["stock_channel_id"] = channel.id
+            self.bot.store.state["stock_message_id"] = None
+            await self.bot.store.save_locked()
+
+        await self.bot.stock_refresher.refresh_now(repost_if_missing=True)
+        await interaction.followup.send(
+            f"✅ Live stock control panel channel set to {channel.mention} and panel posted!",
             ephemeral=True,
         )
 

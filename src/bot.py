@@ -45,15 +45,21 @@ from cogs.reports import (  # noqa: E402
     build_report_board_view,
     build_report_embed,
 )
+from cogs.stock_manager import (  # noqa: E402
+    StockControlButton,
+    build_stock_control_view,
+)
 from cogs.ticketing import (  # noqa: E402
     OrderServiceButton,
     build_service_panel_view,
 )
+from utils.helpers import build_stock_overview_embed  # noqa: E402
 from utils.rate_limiter import (  # noqa: E402
     ButtonSpamGuard,
     OrderLockManager,
     PanelRefreshDebouncer,
     ReportBoardDebouncer,
+    StockBoardDebouncer,
 )
 from utils.storage import StateStore  # noqa: E402
 
@@ -100,6 +106,14 @@ class ZaiServiceBot(commands.Bot):
             view_factory=build_report_board_view,
             debounce_seconds=2.5,
             min_interval_seconds=4.0,
+        )
+        self.stock_refresher = StockBoardDebouncer(
+            bot=self,
+            store=self.store,
+            embed_factory=build_stock_overview_embed,
+            view_factory=build_stock_control_view,
+            debounce_seconds=2.0,
+            min_interval_seconds=3.5,
         )
 
     def _compute_command_tree_hash(self) -> str:
@@ -153,6 +167,7 @@ class ZaiServiceBot(commands.Bot):
             DoneOrderButton,
             CancelOrderButton,
             ReportPeriodButton,
+            StockControlButton,
         )
 
         # 3. Auto-discover and load all Cogs in src/cogs/
@@ -183,6 +198,7 @@ class ZaiServiceBot(commands.Bot):
     async def close(self) -> None:
         await self.panel_refresher.shutdown()
         await self.report_refresher.shutdown()
+        await self.stock_refresher.shutdown()
         await self.store.close()
         await super().close()
 

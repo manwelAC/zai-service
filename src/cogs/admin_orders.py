@@ -267,6 +267,7 @@ class CancelOrderModal(discord.ui.Modal):
             await _edit_admin_card(self.bot, order_copy, svc_snapshot, self.admin_message)
             if uses_stock:
                 self.bot.panel_refresher.schedule(order_copy["service_slug"])
+                self.bot.stock_refresher.schedule()
             self.bot.report_refresher.schedule()
 
             log_embed = build_order_log_embed(
@@ -449,6 +450,7 @@ class DoneOrderButton(
             await _edit_admin_card(bot, order_copy, svc_snapshot, interaction.message)
             if uses_stock:
                 bot.panel_refresher.schedule(order_copy["service_slug"])
+                bot.stock_refresher.schedule()
             bot.report_refresher.schedule()
 
             log_embed = build_order_log_embed(

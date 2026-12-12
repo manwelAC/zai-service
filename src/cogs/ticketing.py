@@ -274,9 +274,10 @@ class OrderServiceModal(discord.ui.Modal):
                 live_order["admin_message_id"] = admin_msg.id
             await self.bot.store.save_locked()
 
-        # Only need to edit the client panel if this service displays live stock
+        # Only need to edit the client panel & stock control board if this service displays live stock
         if uses_stock:
             self.bot.panel_refresher.schedule(self.service_slug)
+            self.bot.stock_refresher.schedule()
         self.bot.report_refresher.schedule()
 
         unit_label = allocated_order.get("unit_label", "world(s)")

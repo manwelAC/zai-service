@@ -298,6 +298,109 @@ class ReportBoardDebouncer:
         self._task = None
 
 
+class StockBoardDebouncer:
+    """
+    Debounced live-board updater for #stock-control so rapid stock changes or orders
+    coalesce into a single PartialMessage.edit() call (preventing 429s).
+    """
+
+    def __init__(
+        self,
+        bot: commands.Bot,
+        store: StateStore,
+        embed_factory: Callable[[dict], discord.Embed],
+        view_factory: Callable[[], discord.ui.View],
+        *,
+        debounce_seconds: float = 2.0,
+        min_interval_seconds: float = 3.5,
+    ) -> None:
+        self.bot = bot
+        self.store = store
+        self.embed_factory = embed_factory
+        self.view_factory = view_factory
+        self.debounce_seconds = debounce_seconds
+        self.min_interval_seconds = min_interval_seconds
+        self._task: asyncio.Task[None] | None = None
+        self._dirty = False
+        self._last_edit_at = 0.0
+
+    def schedule(self) -> None:
+        self._dirty = True
+        if self._task is not None and not self._task.done():
+            return
+        self._task = asyncio.create_task(self._worker(), name="stock-board-refresh")
+
+    async def _worker(self) -> None:
+        try:
+            while self._dirty:
+                self._dirty = False
+                await asyncio.sleep(self.debounce_seconds)
+
+                since_last = time.monotonic() - self._last_edit_at
+                if since_last < self.min_interval_seconds:
+                    await asyncio.sleep(self.min_interval_seconds - since_last)
+
+                await self.refresh_now(repost_if_missing=True)
+                self._last_edit_at = time.monotonic()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.exception("Stock board refresh worker error: %s", exc)
+        finally:
+            self._task = None
+
+    async def refresh_now(self, *, repost_if_missing: bool = True) -> bool:
+        async with self.store.lock:
+            ch_id = self.store.state.get("stock_channel_id")
+            msg_id = self.store.state.get("stock_message_id")
+            services_copy = dict(self.store.state.get("services", {}))
+            embed = self.embed_factory(services_copy)
+
+        if not ch_id:
+            return False
+
+        ch = self.bot.get_channel(int(ch_id))
+        if ch is None:
+            try:
+                ch = await self.bot.fetch_channel(int(ch_id))
+            except Exception as exc:
+                logger.warning("Cannot access stock-control channel %s: %s", ch_id, exc)
+                return False
+
+        if not isinstance(ch, discord.TextChannel):
+            return False
+
+        view = self.view_factory()
+
+        if msg_id:
+            try:
+                await ch.get_partial_message(int(msg_id)).edit(embed=embed, view=view)
+                return True
+            except discord.NotFound:
+                logger.info("Stock control board missing in #%s; reposting.", ch.name)
+            except discord.HTTPException as exc:
+                logger.warning("Failed to edit stock board in #%s (HTTP %s): %s", ch.name, exc.status, exc)
+                return False
+
+        if not repost_if_missing:
+            return False
+
+        try:
+            sent = await ch.send(embed=embed, view=view)
+            async with self.store.lock:
+                self.store.state["stock_message_id"] = sent.id
+                await self.store.save_locked()
+            return True
+        except discord.HTTPException as exc:
+            logger.warning("Failed to post stock board in #%s (HTTP %s): %s", ch.name, exc.status, exc)
+            return False
+
+    async def shutdown(self) -> None:
+        if self._task is not None and not self._task.done():
+            self._task.cancel()
+        self._task = None
+
+
 async def post_order_log(bot: commands.Bot, store: StateStore, embed: discord.Embed) -> bool:
     """Post an audit log embed into the private #order-logs channel if configured."""
     ch_id = store.state.get("order_logs_channel_id")

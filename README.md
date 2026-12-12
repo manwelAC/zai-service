@@ -85,6 +85,7 @@ Provisioned automatically via **`/setup_server`** and extensible via `/service a
 | Channel | Purpose |
 | :--- | :--- |
 | `#admin-orders` | Interactive order queue (`Confirm & Set World` ➔ `Mark Done` / `Cancel`) |
+| `#stock-control` | Live stock control panel with clickable **Restock**, **Manual Deduct**, **Set Stock**, and **Refresh** buttons |
 | `#service-reports` | Live auto-updating summary report board with **Today / 7 Days / Month / All Time** buttons |
 | `#order-logs` | Chronological audit log of every Done/Cancelled order (World, Extra & Quest) and stock update |
 
@@ -112,7 +113,7 @@ zai-service/
 │   │   ├── roles.py            # /setup_roles + auto Member & Verified Buyer assignment
 │   │   ├── ticketing.py        # Client panels, Order Modal, DM receipts & 10m cooldowns
 │   │   ├── admin_orders.py     # Admin queue cards, Confirm World modal, Done & Cancel flows
-│   │   ├── stock_manager.py    # /stock restock|deduct|set|view & /cooldown_clear
+│   │   ├── stock_manager.py    # Live #stock-control panel + /stock & /cooldown_clear
 │   │   └── reports.py          # Live #service-reports board & /report (World + Extra + Quest)
 │   └── utils/
 │       ├── storage.py          # Async-locked GitHub Gist JSON + permanent report stats
