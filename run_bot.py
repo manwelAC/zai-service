@@ -25,6 +25,15 @@ BOT_SCRIPT = ROOT / "src" / "bot.py"
 
 
 class HealthHandler(BaseHTTPRequestHandler):
+    def do_HEAD(self) -> None:  # noqa: N802
+        if self.path in {"/", "/health", "/api/v1/health"}:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+        else:
+            self.send_response(404)
+            self.end_headers()
+
     def do_GET(self) -> None:  # noqa: N802
         if self.path in {"/", "/health", "/api/v1/health"}:
             body = json.dumps({"status": "ok", "service": "zai-service"}).encode("utf-8")
