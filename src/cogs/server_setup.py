@@ -234,6 +234,12 @@ class ServerSetupCog(commands.Cog):
             "🎯 • Quest Services",
             fallback_names=("Quest Services", "Quest Service"),
         )
+        trusted_cat = await _find_or_create_category(
+            guild,
+            self.bot.store.state.get("trusted_category_id"),
+            "⭐ • Trusted & Reviews",
+            fallback_names=("Trusted", "Trusted & Reviews", "Reviews"),
+        )
         admin_overwrites = _build_admin_channel_overwrites(guild, privileged_roles)
         admin_cat = await _find_or_create_category(
             guild,
@@ -321,8 +327,38 @@ class ServerSetupCog(commands.Cog):
             async with self.bot.store.lock:
                 self.bot.store.state["services"].pop(retired_slug, None)
 
-        # 5. Provision World Services (3), Extra Services (10), and Quest Services (12)
+        # 5. Provision Trusted & Reviews channels + World (3), Extra (10), and Quest (12) Services
         svc_overwrites = _build_service_channel_overwrites(guild, privileged_roles)
+
+        reviews_channel = await _find_or_create_text_channel(
+            guild,
+            self.bot.store.state.get("reviews_channel_id"),
+            "reviews-and-ratings",
+            trusted_cat,
+            overwrites=svc_overwrites,
+            topic="⭐ Verified client ratings & comments for Zai Service — Click 'Leave a Review' or rate from your DM!",
+        )
+        await asyncio.sleep(0.35)
+
+        vouches_overwrites: dict[discord.Role | discord.Member, discord.PermissionOverwrite] = {
+            guild.default_role: discord.PermissionOverwrite(
+                view_channel=True,
+                read_message_history=True,
+                send_messages=True,
+                attach_files=True,
+                embed_links=True,
+            ),
+        }
+        vouches_channel = await _find_or_create_text_channel(
+            guild,
+            self.bot.store.state.get("vouches_channel_id"),
+            "vouches",
+            trusted_cat,
+            overwrites=vouches_overwrites,
+            topic="⭐ Drop your vouches & trade screenshots after completing a service at Zai Service!",
+        )
+        await asyncio.sleep(0.35)
+
         world_mentions: list[str] = []
         extra_mentions: list[str] = []
         quest_mentions: list[str] = []
@@ -332,6 +368,9 @@ class ServerSetupCog(commands.Cog):
             self.bot.store.state["world_services_category_id"] = world_cat.id
             self.bot.store.state["extra_services_category_id"] = extra_cat.id
             self.bot.store.state["quest_services_category_id"] = quest_cat.id
+            self.bot.store.state["trusted_category_id"] = trusted_cat.id
+            self.bot.store.state["reviews_channel_id"] = reviews_channel.id
+            self.bot.store.state["vouches_channel_id"] = vouches_channel.id
             self.bot.store.state["admin_category_id"] = admin_cat.id
             self.bot.store.state["admin_orders_channel_id"] = admin_channel.id
             self.bot.store.state["report_channel_id"] = report_channel.id
@@ -410,6 +449,7 @@ class ServerSetupCog(commands.Cog):
 
         await self.bot.report_refresher.refresh_now(repost_if_missing=True)
         await self.bot.stock_refresher.refresh_now(repost_if_missing=True)
+        await self.bot.reviews_refresher.refresh_now(repost_if_missing=True)
 
         embed = discord.Embed(
             title="⚡ Zai Service — Server Setup Complete!",
@@ -430,6 +470,11 @@ class ServerSetupCog(commands.Cog):
         embed.add_field(
             name="🎯 Quest Services (No Stock • Included in Reports)",
             value="\n".join(quest_mentions),
+            inline=False,
+        )
+        embed.add_field(
+            name="⭐ Trusted & Reviews",
+            value=f"⭐ {reviews_channel.mention} *(Verified Ratings)*\n💬 {vouches_channel.mention} *(Open Vouches & Proofs)*",
             inline=False,
         )
         embed.add_field(
@@ -762,6 +807,7 @@ class ServerSetupCog(commands.Cog):
 
         await self.bot.report_refresher.refresh_now(repost_if_missing=True)
         await self.bot.stock_refresher.refresh_now(repost_if_missing=True)
+        await self.bot.reviews_refresher.refresh_now(repost_if_missing=True)
         await interaction.followup.send(
             f"✅ Live report board channel set to {channel.mention} and board posted!",
             ephemeral=True,

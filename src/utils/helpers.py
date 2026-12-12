@@ -489,3 +489,85 @@ def build_stock_log_embed(
     embed.add_field(name="👮 Admin", value=f"<@{admin_id}> (`{admin_name}`)", inline=False)
     embed.set_footer(text=f"{FOOTER_TEXT} • Stock Audit Log")
     return embed
+
+
+def format_stars(rating: int) -> str:
+    r = max(1, min(5, int(rating)))
+    return "⭐" * r + "☆" * (5 - r)
+
+
+def build_trust_board_embed(state: dict[str, Any]) -> discord.Embed:
+    """Live pinned Trust & Rating Summary Board inside #reviews-and-ratings."""
+    stats = state.get("review_stats", {})
+    total = int(stats.get("total", 0))
+    rating_sum = int(stats.get("sum", 0))
+    counts = stats.get("counts", {})
+
+    if total > 0:
+        avg = rating_sum / total
+        avg_stars = format_stars(round(avg))
+        headline = f"{avg_stars} **{avg:.2f} / 5.00** *(from `{total}` Verified Review{'s' if total != 1 else ''})*"
+    else:
+        headline = "☆☆☆☆☆ **No reviews yet** — Be the first verified client to leave a rating!"
+
+    bar_lines: list[str] = []
+    for star in (5, 4, 3, 2, 1):
+        cnt = int(counts.get(str(star), 0))
+        pct = int(round((cnt / total) * 100)) if total > 0 else 0
+        filled = round(pct / 10)
+        bar = "█" * filled + "░" * (10 - filled)
+        bar_lines.append(f"`{star}★` `{bar}` **{cnt}** ({pct}%)")
+
+    embed = discord.Embed(
+        title="⭐ Zai Service — Verified Reviews & Ratings",
+        description=(
+            f"{headline}\n\n"
+            "Every review posted below comes from a **Verified Buyer** or a **Completed Order** to keep our ratings 100% authentic and trustworthy."
+        ),
+        color=COLOR_AVAILABLE if total == 0 or (rating_sum / total) >= 4.0 else COLOR_PENDING,
+        timestamp=now_local(),
+    )
+    embed.add_field(name="📊 Rating Breakdown", value="\n".join(bar_lines), inline=False)
+    embed.add_field(
+        name="✍️ How to Leave a Review",
+        value=(
+            "• Click **`⭐ Rate Your Service`** directly inside your **Order Completed DM**, **OR**\n"
+            "• Click **`⭐ Leave a Review`** below *(available to Verified Buyers)*."
+        ),
+        inline=False,
+    )
+    embed.set_footer(text=f"{FOOTER_TEXT} • Verified Client Reviews")
+    return embed
+
+
+def build_review_card_embed(review: dict[str, Any]) -> discord.Embed:
+    """Individual verified review card posted into #reviews-and-ratings."""
+    rating = max(1, min(5, int(review.get("rating", 5))))
+    stars = format_stars(rating)
+    if rating >= 4:
+        color = COLOR_DONE
+    elif rating == 3:
+        color = COLOR_PENDING
+    else:
+        color = COLOR_CANCELLED
+
+    order_code = review.get("order_code")
+    badge = f"✅ Verified Order (`{order_code}`)" if order_code else "🛒 Verified Buyer"
+    service_name = review.get("service_name") or "Zai Service"
+    comment = (review.get("comment") or "").strip()
+
+    embed = discord.Embed(
+        title=f"{stars}  ({rating}/5)",
+        description=f"> {comment}",
+        color=color,
+        timestamp=now_local(),
+    )
+    embed.add_field(
+        name="🧑 Client",
+        value=f"<@{review['user_id']}> (`{review.get('user_tag', 'buyer')}`)",
+        inline=True,
+    )
+    embed.add_field(name="🛠️ Service", value=f"**{service_name}**", inline=True)
+    embed.add_field(name="🛡️ Verification", value=badge, inline=True)
+    embed.set_footer(text=f"{FOOTER_TEXT} • Trusted Review")
+    return embed

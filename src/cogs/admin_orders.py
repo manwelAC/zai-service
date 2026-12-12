@@ -18,6 +18,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from cogs.reviews import build_dm_rate_order_view
 from cogs.roles import grant_verified_buyer_role
 from utils.helpers import (
     COLOR_BRAND,
@@ -468,7 +469,13 @@ class DoneOrderButton(
             )
 
             dm_embed = build_dm_order_done_embed(order_copy)
-            dm_ok, _ = await safe_send_dm(bot, int(order_copy["user_id"]), embed=dm_embed)
+            dm_view = build_dm_rate_order_view(order_copy)
+            dm_ok, _ = await safe_send_dm(
+                bot,
+                int(order_copy["user_id"]),
+                embed=dm_embed,
+                view=dm_view,
+            )
 
             dm_note = "Client notified via DM." if dm_ok else "Could not DM client (DMs closed)."
             buyer_note = " Awarded **🛒 Verified Buyer** role!" if awarded_buyer else ""

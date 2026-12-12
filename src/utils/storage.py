@@ -317,6 +317,10 @@ def _default_state() -> dict[str, Any]:
         "order_logs_channel_id": None,
         "stock_channel_id": None,
         "stock_message_id": None,
+        "trusted_category_id": None,
+        "reviews_channel_id": None,
+        "reviews_board_message_id": None,
+        "vouches_channel_id": None,
         "owner_role_id": None,
         "full_admin_role_id": None,
         "admin_role_id": None,
@@ -331,6 +335,12 @@ def _default_state() -> dict[str, Any]:
             "all_time": {},
             "daily": {},
         },
+        "review_stats": {
+            "total": 0,
+            "sum": 0,
+            "counts": {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0},
+        },
+        "reviews": [],
     }
 
 
@@ -415,6 +425,12 @@ class StateStore:
             merged["stats"]["all_time"] = {}
         if not isinstance(merged["stats"].get("daily"), dict):
             merged["stats"]["daily"] = {}
+        if not isinstance(merged.get("review_stats"), dict):
+            merged["review_stats"] = {"total": 0, "sum": 0, "counts": {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0}}
+        if not isinstance(merged["review_stats"].get("counts"), dict):
+            merged["review_stats"]["counts"] = {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0}
+        if not isinstance(merged.get("reviews"), list):
+            merged["reviews"] = []
         if not isinstance(merged.get("next_order_num"), int) or merged["next_order_num"] < 1:
             merged["next_order_num"] = 1
 
@@ -503,6 +519,10 @@ class StateStore:
         if isinstance(daily, dict) and len(daily) > 180:
             for old_day in sorted(daily.keys())[:-180]:
                 daily.pop(old_day, None)
+
+        reviews = self._state.get("reviews", [])
+        if isinstance(reviews, list) and len(reviews) > 300:
+            self._state["reviews"] = reviews[-300:]
 
     def _write_local_atomic(self, payload_text: str) -> None:
         self.local_path.parent.mkdir(parents=True, exist_ok=True)

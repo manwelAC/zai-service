@@ -26,6 +26,7 @@
 | 🛠️ **Admin Order Queue** | New requests appear as interactive Order Cards in a private `#admin-orders` channel: **Confirm & Set World** (via modal) ➔ **Mark Done** or **Cancel** — all inside Discord with no web dashboard needed. |
 | 📊 **Live Sales Reports & Audit Logs** | Private `#service-reports` live board (with **Today / 7 Days / Month / All Time** buttons), `#order-logs` audit feed, and `/report` command across **World, Extra, and Quest Services**. |
 | 🎭 **Role Hierarchy & Auto-Assign** | Built-in `/setup_roles` provisions `👑 Owner`, `🛡️ Admin`, `⚡ Zai Service Staff`, `🛒 Verified Buyer` *(auto-assigned on first **Done** order)*, and `👤 Member` *(auto-assigned on join)*. |
+| ⭐ **Trusted Reviews & Ratings** | Dedicated `⭐ • Trusted & Reviews` category with verified 1–5★ rating cards, a live average-rating summary board, and an automatic **Rate Your Service** button inside every Order Completed DM. |
 | ⏳ **Per-Service Cooldowns** | Enforces a **10-minute per-service cooldown** per user (persisted across restarts) plus button anti-spam guards. |
 | 🛡️ **429 Rate-Limit Protection** | Coalesced/debounced panel edits, smart slash-command hash syncing, cache-first Discord calls, and Render shared-IP exponential restart backoff (`exit 42`). |
 | 💾 **Zero-Loss Cloud JSON State** | Dynamically syncs `state.json` to a private **GitHub Gist** (with local JSON fallback for dev) so stocks, panels, active orders, and report counters survive every cloud redeploy. |
@@ -81,6 +82,12 @@ Provisioned automatically via **`/setup_server`** and extensible via `/service a
 | `#provider` | 🐔 **Provider Quest** | `#plant` | 🌱 **Plant Quest** |
 | `#cooking` | 🍳 **Cooking Quest** | `#splice` | 🧬 **Splice Quest** |
 
+### ⭐ Trusted & Reviews
+| Channel | Purpose |
+| :--- | :--- |
+| `#reviews-and-ratings` | Pinned live **Trust & Rating Summary Board** (`⭐ Avg / 5.0` + star breakdown) and verified review cards |
+| `#vouches` | Open channel for free-form client vouches & completed trade screenshots |
+
 ### 🔒 Private Admin Channels
 | Channel | Purpose |
 | :--- | :--- |
@@ -111,6 +118,7 @@ zai-service/
 │   ├── cogs/
 │   │   ├── server_setup.py     # /setup_server & dynamic /service add|edit|remove commands
 │   │   ├── roles.py            # /setup_roles + auto Member & Verified Buyer assignment
+│   │   ├── reviews.py          # Verified 1-5★ reviews, DM rating button & live Trust Board
 │   │   ├── ticketing.py        # Client panels, Order Modal, DM receipts & 10m cooldowns
 │   │   ├── admin_orders.py     # Admin queue cards, Confirm World modal, Done & Cancel flows
 │   │   ├── stock_manager.py    # Live #stock-control panel + /stock & /cooldown_clear

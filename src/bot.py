@@ -45,6 +45,11 @@ from cogs.reports import (  # noqa: E402
     build_report_board_view,
     build_report_embed,
 )
+from cogs.reviews import (  # noqa: E402
+    LeaveReviewButton,
+    RateOrderButton,
+    build_trust_board_view,
+)
 from cogs.stock_manager import (  # noqa: E402
     StockControlButton,
     build_stock_control_view,
@@ -53,12 +58,16 @@ from cogs.ticketing import (  # noqa: E402
     OrderServiceButton,
     build_service_panel_view,
 )
-from utils.helpers import build_stock_overview_embed  # noqa: E402
+from utils.helpers import (  # noqa: E402
+    build_stock_overview_embed,
+    build_trust_board_embed,
+)
 from utils.rate_limiter import (  # noqa: E402
     ButtonSpamGuard,
     OrderLockManager,
     PanelRefreshDebouncer,
     ReportBoardDebouncer,
+    ReviewsBoardDebouncer,
     StockBoardDebouncer,
 )
 from utils.storage import StateStore  # noqa: E402
@@ -115,6 +124,14 @@ class ZaiServiceBot(commands.Bot):
             debounce_seconds=2.0,
             min_interval_seconds=3.5,
         )
+        self.reviews_refresher = ReviewsBoardDebouncer(
+            bot=self,
+            store=self.store,
+            embed_factory=build_trust_board_embed,
+            view_factory=build_trust_board_view,
+            debounce_seconds=2.5,
+            min_interval_seconds=4.0,
+        )
 
     def _compute_command_tree_hash(self) -> str:
         payload = [cmd.to_dict(self.tree) for cmd in self.tree.get_commands()]
@@ -168,6 +185,8 @@ class ZaiServiceBot(commands.Bot):
             CancelOrderButton,
             ReportPeriodButton,
             StockControlButton,
+            RateOrderButton,
+            LeaveReviewButton,
         )
 
         # 3. Auto-discover and load all Cogs in src/cogs/
@@ -199,6 +218,7 @@ class ZaiServiceBot(commands.Bot):
         await self.panel_refresher.shutdown()
         await self.report_refresher.shutdown()
         await self.stock_refresher.shutdown()
+        await self.reviews_refresher.shutdown()
         await self.store.close()
         await super().close()
 
