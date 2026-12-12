@@ -86,6 +86,7 @@ Provisioned automatically via **`/setup_server`** and extensible via `/service a
 | Channel | Purpose |
 | :--- | :--- |
 | `#reviews-and-ratings` | Pinned live **Trust & Rating Summary Board** (`⭐ Avg / 5.0` + star breakdown) and verified review cards |
+| `#receipt-order` | Automatic verified **Done** order receipts posted publicly as proof of completed transactions |
 | `#vouches` | Open channel for free-form client vouches & completed trade screenshots |
 
 ### 🔒 Private Admin Channels

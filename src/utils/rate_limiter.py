@@ -529,6 +529,31 @@ async def post_order_log(bot: commands.Bot, store: StateStore, embed: discord.Em
         return False
 
 
+async def post_public_receipt(bot: commands.Bot, store: StateStore, embed: discord.Embed) -> bool:
+    """Post a public completed-order receipt into #receipt-order if configured."""
+    ch_id = store.state.get("receipt_channel_id")
+    if not ch_id:
+        return False
+
+    ch = bot.get_channel(int(ch_id))
+    if ch is None:
+        try:
+            ch = await bot.fetch_channel(int(ch_id))
+        except Exception as exc:
+            logger.warning("Cannot access receipt-order channel %s: %s", ch_id, exc)
+            return False
+
+    if not isinstance(ch, discord.TextChannel):
+        return False
+
+    try:
+        await ch.send(embed=embed)
+        return True
+    except discord.HTTPException as exc:
+        logger.warning("Failed to post public receipt in #%s (HTTP %s): %s", ch.name, exc.status, exc)
+        return False
+
+
 async def safe_send_dm(
     bot: commands.Bot,
     user_id: int,

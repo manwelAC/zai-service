@@ -28,10 +28,11 @@ from utils.helpers import (
     build_dm_order_confirmed_embed,
     build_dm_order_done_embed,
     build_order_log_embed,
+    build_public_receipt_embed,
     is_service_admin,
     now_local,
 )
-from utils.rate_limiter import post_order_log, safe_send_dm
+from utils.rate_limiter import post_order_log, post_public_receipt, safe_send_dm
 from utils.storage import get_available_stock, service_uses_stock
 
 if TYPE_CHECKING:
@@ -461,6 +462,9 @@ class DoneOrderButton(
                 stock_after=stock_after,
             )
             await post_order_log(bot, bot.store, log_embed)
+
+            receipt_embed = build_public_receipt_embed(order_copy, svc_snapshot)
+            await post_public_receipt(bot, bot.store, receipt_embed)
 
             awarded_buyer = await grant_verified_buyer_role(
                 bot,

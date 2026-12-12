@@ -571,3 +571,42 @@ def build_review_card_embed(review: dict[str, Any]) -> discord.Embed:
     embed.add_field(name="🛡️ Verification", value=badge, inline=True)
     embed.set_footer(text=f"{FOOTER_TEXT} • Trusted Review")
     return embed
+
+
+def build_public_receipt_embed(
+    order: dict[str, Any],
+    service: dict[str, Any] | None = None,
+) -> discord.Embed:
+    """Public verified transaction receipt posted in #receipt-order when an order is marked Done."""
+    emoji = order.get("service_emoji") or (service.get("emoji") if service else "⚡")
+    unit_label = order.get("unit_label") or (service.get("unit_label") if service else "world(s)")
+    uses_stock = (
+        service_uses_stock(service)
+        if service is not None
+        else bool(order.get("uses_stock", True))
+    )
+    category = (
+        str(service.get("category"))
+        if service is not None
+        else str(order.get("service_category", CATEGORY_WORLD if uses_stock else CATEGORY_EXTRA))
+    )
+    cat_label = get_category_label(category, uses_stock).replace(" (No Stock)", "")
+    closed_ts = int(order.get("closed_at") or 0)
+
+    embed = discord.Embed(
+        title=f"🧾 Verified Order Receipt — {order['order_code']}",
+        description="✅ **Transaction Completed** — Verified by Zai Service.",
+        color=COLOR_DONE,
+        timestamp=now_local(),
+    )
+    embed.add_field(name="🛠️ Service", value=f"{emoji} **{order['service_name']}**", inline=True)
+    embed.add_field(name="🏷️ Category", value=cat_label, inline=True)
+    embed.add_field(name="📦 Quantity", value=f"`{order['quantity']} {unit_label}`", inline=True)
+    embed.add_field(name="🧑 Client", value=f"<@{order['user_id']}>", inline=True)
+    embed.add_field(name="👤 GrowID", value=f"`{order['growid']}`", inline=True)
+    if order.get("closed_by_name"):
+        embed.add_field(name="👮 Handled By", value=f"`{order['closed_by_name']}`", inline=True)
+    if closed_ts:
+        embed.add_field(name="🕒 Completed", value=f"<t:{closed_ts}:F>", inline=False)
+    embed.set_footer(text=f"{FOOTER_TEXT} • Verified Completed Transaction")
+    return embed

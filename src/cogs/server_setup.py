@@ -359,6 +359,16 @@ class ServerSetupCog(commands.Cog):
         )
         await asyncio.sleep(0.35)
 
+        receipt_channel = await _find_or_create_text_channel(
+            guild,
+            self.bot.store.state.get("receipt_channel_id"),
+            "receipt-order",
+            trusted_cat,
+            overwrites=svc_overwrites,
+            topic="🧾 Verified completed order receipts automatically posted by Zai Service.",
+        )
+        await asyncio.sleep(0.35)
+
         world_mentions: list[str] = []
         extra_mentions: list[str] = []
         quest_mentions: list[str] = []
@@ -371,6 +381,7 @@ class ServerSetupCog(commands.Cog):
             self.bot.store.state["trusted_category_id"] = trusted_cat.id
             self.bot.store.state["reviews_channel_id"] = reviews_channel.id
             self.bot.store.state["vouches_channel_id"] = vouches_channel.id
+            self.bot.store.state["receipt_channel_id"] = receipt_channel.id
             self.bot.store.state["admin_category_id"] = admin_cat.id
             self.bot.store.state["admin_orders_channel_id"] = admin_channel.id
             self.bot.store.state["report_channel_id"] = report_channel.id
@@ -474,7 +485,11 @@ class ServerSetupCog(commands.Cog):
         )
         embed.add_field(
             name="⭐ Trusted & Reviews",
-            value=f"⭐ {reviews_channel.mention} *(Verified Ratings)*\n💬 {vouches_channel.mention} *(Open Vouches & Proofs)*",
+            value=(
+                f"⭐ {reviews_channel.mention} *(Verified Ratings)*\n"
+                f"🧾 {receipt_channel.mention} *(Completed Order Receipts)*\n"
+                f"💬 {vouches_channel.mention} *(Open Vouches & Proofs)*"
+            ),
             inline=False,
         )
         embed.add_field(
@@ -851,6 +866,25 @@ class ServerSetupCog(commands.Cog):
         await self.bot.stock_refresher.refresh_now(repost_if_missing=True)
         await interaction.followup.send(
             f"✅ Live stock control panel channel set to {channel.mention} and panel posted!",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="set_receipt_channel", description="Set the public channel where completed order receipts are posted")
+    async def set_receipt_channel(
+        self,
+        interaction: discord.Interaction,
+        channel: discord.TextChannel,
+    ) -> None:
+        if not is_service_admin(interaction, self.bot.store.state):
+            await interaction.response.send_message("❌ Admin permission required.", ephemeral=True)
+            return
+
+        async with self.bot.store.lock:
+            self.bot.store.state["receipt_channel_id"] = channel.id
+            await self.bot.store.save_locked()
+
+        await interaction.response.send_message(
+            f"✅ Public completed-order receipt channel set to {channel.mention}.",
             ephemeral=True,
         )
 

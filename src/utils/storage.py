@@ -321,6 +321,7 @@ def _default_state() -> dict[str, Any]:
         "reviews_channel_id": None,
         "reviews_board_message_id": None,
         "vouches_channel_id": None,
+        "receipt_channel_id": None,
         "owner_role_id": None,
         "full_admin_role_id": None,
         "admin_role_id": None,
