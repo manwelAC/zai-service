@@ -101,41 +101,57 @@ def _format_table_block(
     *,
     include_stock: bool = False,
 ) -> list[str]:
-    """Render clean aligned monospace code-block table(s) guaranteed <= 1000 chars each."""
-    name_w = 20 if include_stock else 24
+    """Render crisp Unicode box-drawing tables guaranteed <= 1000 chars per embed field."""
     if include_stock:
-        header = f"{'Service':<{name_w}} {'Done':>4} {'Qty':>4} {'Act':>3} {'Stock':>7}"
-        sep = "─" * len(header)
+        name_w = 20
+        top = f"┌{'─' * (name_w + 2)}┬────┬────┬────┬───────┐"
+        hdr = f"│ {'Service':<{name_w}} │Done│ Qty│ Act│ Stock │"
+        mid = f"├{'─' * (name_w + 2)}┼────┼────┼────┼───────┤"
+        bot = f"└{'─' * (name_w + 2)}┴────┴────┴────┴───────┘"
     else:
-        header = f"{'Service':<{name_w}} {'Done':>4} {'Qty':>4} {'Can':>3} {'Act':>3}"
-        sep = "─" * len(header)
+        name_w = 23
+        top = f"┌{'─' * (name_w + 2)}┬────┬────┬────┬────┐"
+        hdr = f"│ {'Service':<{name_w}} │Done│ Qty│ Can│ Act│"
+        mid = f"├{'─' * (name_w + 2)}┼────┼────┼────┼────┤"
+        bot = f"└{'─' * (name_w + 2)}┴────┴────┴────┴────┘"
+
+    def _cell_num(val: int) -> str:
+        s = str(val)
+        return f"{s:>3} " if len(s) <= 3 else s[:4]
 
     formatted_rows: list[str] = []
     for r in rows:
         nm = _trunc(r["name"], name_w)
         if include_stock:
             stock_str = f"{r['avail']}/{r['total_stock']}"
-            line = f"{nm:<{name_w}} {r['done_o']:>4} {r['done_q']:>4} {r['act_o']:>3} {stock_str:>7}"
+            line = (
+                f"│ {nm:<{name_w}} │{_cell_num(r['done_o'])}│{_cell_num(r['done_q'])}"
+                f"│{_cell_num(r['act_o'])}│{stock_str:>6} │"
+            )
         else:
-            line = f"{nm:<{name_w}} {r['done_o']:>4} {r['done_q']:>4} {r['canc_o']:>3} {r['act_o']:>3}"
+            line = (
+                f"│ {nm:<{name_w}} │{_cell_num(r['done_o'])}│{_cell_num(r['done_q'])}"
+                f"│{_cell_num(r['canc_o'])}│{_cell_num(r['act_o'])}│"
+            )
         formatted_rows.append(line)
 
-    # Chunk cleanly if table has many rows
+    # Chunk cleanly if table has many rows, preserving complete top/bottom borders on each chunk
     blocks: list[str] = []
-    cur_lines: list[str] = [header, sep]
-    cur_len = len(header) + len(sep) + 12  # account for ```text\n...\n```
+    overhead = len(top) + len(hdr) + len(mid) + len(bot) + 18  # ```text\n...\n```
+    cur_rows: list[str] = []
+    cur_len = overhead
 
     for line in formatted_rows:
-        if cur_len + len(line) + 1 > 980 and len(cur_lines) > 2:
-            blocks.append("```text\n" + "\n".join(cur_lines) + "\n```")
-            cur_lines = [header, sep, line]
-            cur_len = len(header) + len(sep) + len(line) + 14
+        if cur_rows and cur_len + len(line) + 1 > 980:
+            blocks.append("```text\n" + "\n".join([top, hdr, mid, *cur_rows, bot]) + "\n```")
+            cur_rows = [line]
+            cur_len = overhead + len(line) + 1
         else:
-            cur_lines.append(line)
+            cur_rows.append(line)
             cur_len += len(line) + 1
 
-    if len(cur_lines) > 2:
-        blocks.append("```text\n" + "\n".join(cur_lines) + "\n```")
+    if cur_rows:
+        blocks.append("```text\n" + "\n".join([top, hdr, mid, *cur_rows, bot]) + "\n```")
     return blocks
 
 
