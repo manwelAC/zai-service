@@ -175,6 +175,16 @@ DEFAULT_SERVICES: list[dict[str, Any]] = [
         "unit_label": "service(s)",
         "price_note": "",
     },
+    {
+        "slug": "level-service",
+        "name": "Level Service",
+        "emoji": "⬆️",
+        "category": CATEGORY_EXTRA,
+        "uses_stock": False,
+        "description": "Fast and reliable Growtopia account leveling service.",
+        "unit_label": "level(s)",
+        "price_note": "",
+    },
     # ------------------------------------------------------------------
     # 🎯 Quest Services (NO STOCKS — INCLUDED IN REPORTS)
     # ------------------------------------------------------------------

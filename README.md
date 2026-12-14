@@ -19,7 +19,7 @@
 | Feature | How It Works |
 | :--- | :--- |
 | 🌍 **World Services (With Stock)** | Dedicated channels (`#clear-world`, `#clear-undersea-water`, `#clear-undersea-auto`) with live stock counts, soft reservations on active orders, permanent deduction on **Done**, 100% release on **Cancel**, and manual restock/deduct commands. |
-| ✨ **Extra Services (No Stock)** | Dedicated channels (`#harvest-service`, `#gaut-harvest-service`, `#gaut-service`, `#plant-service`, `#splice-service`, `#clear-world-service`, `#clear-undersea-service`, `#clear-other-blast`, `#place-and-break`, `#place-collect-transfer-service`) that stay open without stock caps while logging every order into reports. |
+| ✨ **Extra Services (No Stock)** | Dedicated channels (`#harvest-service`, `#gaut-harvest-service`, `#gaut-service`, `#plant-service`, `#splice-service`, `#clear-world-service`, `#clear-undersea-service`, `#clear-other-blast`, `#place-and-break`, `#place-collect-transfer-service`, `#level-service`) that stay open without stock caps while logging every order into reports. |
 | 🎯 **Quest Services (No Stock)** | 12 dedicated quest channels (`#fossil`, `#shatter`, `#crime`, `#kill`, `#provider`, `#cooking`, `#pet-battle`, `#lobster`, `#synthetic`, `#harvest`, `#plant`, `#splice`) open without stock caps and tracked in `#service-reports`, `#order-logs`, and `/report`. |
 | 📝 **Instant Modal Ordering** | No back-and-forth ticket chatter — clients click **Order Service** and enter their **GrowID** and **Quantity** in a clean popup form. |
 | 📬 **DM Receipts & Live Updates** | Clients receive a formatted order confirmation form directly in DMs, followed by live updates when an admin assigns a **Meeting World**, completes the order, or cancels it. |
@@ -71,6 +71,7 @@ Provisioned automatically via **`/setup_server`** and extensible via `/service a
 | `#clear-other-blast` | 💥 **Clear Other Blast** |
 | `#place-and-break` | ⛏️ **Place and Break** |
 | `#place-collect-transfer-service` | 📦 **Place, Collect & Transfer Service** |
+| `#level-service` | ⬆️ **Level Service** |
 
 ### 🎯 Quest Services *(No Stock • Included in `/report` & `#service-reports`)*
 | Channel | Service | Channel | Service |
