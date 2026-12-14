@@ -199,7 +199,7 @@ class ReportBoardDebouncer:
         bot: commands.Bot,
         store: StateStore,
         embed_factory: Callable[[dict, str], discord.Embed],
-        view_factory: Callable[[str], discord.ui.View],
+        view_factory: Callable[..., discord.ui.View],
         *,
         debounce_seconds: float = 2.5,
         min_interval_seconds: float = 4.0,
@@ -251,6 +251,7 @@ class ReportBoardDebouncer:
             if period is not None:
                 self.store.state["report_period"] = period
             active_period = str(self.store.state.get("report_period") or "all")
+            show_all = bool(self.store.state.get("report_show_all", False))
             embed = self.embed_factory(self.store.state, active_period)
 
         if not ch_id:
@@ -267,7 +268,7 @@ class ReportBoardDebouncer:
         if not isinstance(ch, discord.TextChannel):
             return False
 
-        view = self.view_factory(active_period)
+        view = self.view_factory(active_period, show_all)
 
         if msg_id:
             try:

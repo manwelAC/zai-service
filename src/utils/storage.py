@@ -324,6 +324,7 @@ def _default_state() -> dict[str, Any]:
         "report_channel_id": None,
         "report_message_id": None,
         "report_period": "all",
+        "report_show_all": False,
         "order_logs_channel_id": None,
         "stock_channel_id": None,
         "stock_message_id": None,
